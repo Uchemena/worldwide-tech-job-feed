@@ -9,6 +9,8 @@ and original listing links; LinkedIn and other authenticated sites are not scrap
 
 Technology opportunities include graduate, junior, and internship roles in all
 seasons alongside experienced roles. Listings mentioning unpaid work are excluded.
+Senior roles stating a minimum of 10 years' experience are filtered when recognizable;
+roles with no stated years and those with lower minimums remain eligible.
 Posting is capped at three opportunities per workflow run across all sources combined.
 
 The Discord webhook is configured through the `DISCORD_WEBHOOK_URL` GitHub

@@ -97,6 +97,31 @@ def test_configured_technology_filter_includes_entry_level_roles(
     assert is_relevant(make_job(title=title, description=description), config) is expected
 
 
+@pytest.mark.parametrize(
+    ("title", "level", "description", "expected"),
+    [
+        ("Senior Software Engineer", None, "Requires 10+ years of experience.", False),
+        ("Sr. Software Engineer", None, "Requires 12 years of software experience.", False),
+        ("Software Engineer", "Senior", "At least 10 years of experience required.", False),
+        ("Senior Software Engineer", "10-15 years", "", False),
+        ("Senior Software Engineer", None, "At least ten years of experience.", False),
+        ("Senior Software Engineer", None, "Requires 6–9 years of experience.", True),
+        ("Senior Software Engineer", None, "Requires 3-10 years of experience.", True),
+        ("Senior Software Engineer", None, "Requires 3 to 5 years of experience.", True),
+        ("Senior Software Engineer", None, "Our company has 10 years in business.", True),
+        ("Senior Software Engineer", None, "", True),
+        ("Junior Software Engineer", None, "Requires 1 year of experience.", True),
+        ("Software Engineer", None, "Requires 10 years of experience.", True),
+        ("Senior Software Engineer", None, "Unpaid, 2 years of experience.", False),
+    ],
+)
+def test_senior_roles_with_ten_years_or_more_are_excluded(
+    title: str, level: str | None, description: str, expected: bool
+) -> None:
+    job = make_job(title=title, experience_level=level, description=description)
+    assert is_relevant(job, app_config()) is expected
+
+
 def test_state_persists_only_hashes_and_prevents_repeats(tmp_path) -> None:
     path = tmp_path / "seen.json"
     state = JobState(str(path))
@@ -231,6 +256,38 @@ def test_discord_embed_disables_mentions_and_clips_content() -> None:
     assert client.send_test() == "message-123"
     assert session.payload["content"].startswith("TEST PREVIEW")
     assert "TEST PREVIEW" in session.payload["embeds"][0]["title"]
+
+
+@pytest.mark.parametrize(
+    ("location", "city", "country", "expected"),
+    [
+        ("Lagos, Nigeria", None, None, "Lagos, Nigeria"),
+        ("Remote Worldwide", None, None, "Remote Worldwide"),
+        (None, "Cape Town", "South Africa", "Cape Town, South Africa"),
+        (None, None, None, "Not specified"),
+    ],
+)
+def test_discord_title_includes_source_location(location, city, country, expected) -> None:
+    job = make_job(
+        title="Software Engineer",
+        location=location,
+        city=city,
+        country=country,
+        work_arrangement="remote",
+    )
+    embed = build_embed(job, app_config())
+    assert embed["title"] == f"🌍 New Job Opportunity · Software Engineer · {expected}"
+    assert any(
+        field["name"] == "Location" and field["value"] == expected for field in embed["fields"]
+    )
+
+
+def test_discord_title_preserves_location_when_role_and_location_are_long() -> None:
+    job = make_job(title="Engineer " * 60, location="Country " * 50)
+    title = build_embed(job, app_config())["title"]
+    assert len(title) <= 256
+    assert title.startswith("🌍 New Job Opportunity · Engineer ")
+    assert " · Country " in title
 
 
 def test_discord_missing_secret_fails_closed() -> None:

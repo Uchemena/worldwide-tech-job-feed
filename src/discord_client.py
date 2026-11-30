@@ -75,7 +75,7 @@ def build_embed(job: Job, config: AppConfig) -> dict[str, Any]:
     fields = fields[:25]
 
     embed: dict[str, Any] = {
-        "title": f"🌍 NEW TECHNOLOGY JOB OPPORTUNITY · {_clip(job.title, 180)}",
+        "title": f"🌍 New Job Opportunity · {_clip(job.title, 150)} · {_clip(location, 70)}",
         "url": job.url,
         "color": _color(job.category),
         "fields": fields,
